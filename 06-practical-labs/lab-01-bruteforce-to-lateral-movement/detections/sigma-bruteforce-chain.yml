@@ -1,0 +1,42 @@
+# ============================================================================
+# Sigma Rule — Brute Force to Account Creation and Persistence Chain
+# Lab: 01 — Brute Force to Lateral Movement
+# Author: Gourav Kumar
+# Program: GraySentinel DSOU — Blue Team Training
+# Date: 16 December 2026
+# ============================================================================
+
+title: Brute Force to Account Creation and Persistence Chain
+id: gs-dsou-lab01-2026
+status: experimental
+description: >
+  Detects a full local compromise chain: repeated failed logons, followed by
+  account creation, privilege escalation to Administrators, and scheduled task
+  persistence. Correlates multiple Windows Security events to identify an
+  automated attack sequence rather than isolated alerts.
+author: Gourav Kumar
+date: 2026-12-16
+tags:
+  - attack.discovery
+  - attack.credential_access
+  - attack.persistence
+  - attack.privilege_escalation
+logsource:
+  product: windows
+  service: security
+detection:
+  failed_logons:
+    EventID: 4625
+    LogonType: 3
+  account_created:
+    EventID: 4720
+  admin_added:
+    EventID: 4732
+  scheduled_task:
+    EventID: 4698
+  timeframe: 15m
+  condition: failed_logons | count() > 8 and account_created and admin_added and scheduled_task
+falsepositives:
+  - Legitimate administrative account provisioning
+  - Authorized scheduled task creation by IT
+level: high
