@@ -1,90 +1,131 @@
-# Lab 01 — Brute Force to Domain Compromise: Full Attack Chain Investigation
+<div align="center">
 
-**Analyst:** Gourav Kumar
-**Programme:** GraySentinel DSOU — Blue Team Training
-**Date:** 16 December 2026
-**Environment:** WORKSTATION-01 (192.168.56.102) · Splunk SIEM · Audit Mode
-**Classification:** Synthetic Lab Data — No Production or Client Data
+# 🔐 LAB 01 — BRUTE FORCE TO DOMAIN COMPROMISE
 
----
+### Full Attack Chain Investigation & Detection Engineering
 
-## Executive Summary
+[![MITRE ATT&CK](https://img.shields.io/badge/MITRE%20ATT%26CK-Mapped-FF6600?style=for-the-badge&logo=mitre&logoColor=white)](https://attack.mitre.org/)
+[![Splunk](https://img.shields.io/badge/SIEM-Splunk-000000?style=for-the-badge&logo=splunk&logoColor=white)](https://www.splunk.com/)
+[![Sigma](https://img.shields.io/badge/Detection-Sigma-4B0082?style=for-the-badge&logoColor=white)](https://github.com/SigmaHQ/sigma)
+[![Status](https://img.shields.io/badge/Status-Contained%20%26%20Eradicated-2EA043?style=for-the-badge&logoColor=white)]()
 
-A brute-force authentication attempt against the account `FakeUser` on WORKSTATION-01 escalated into a full local compromise. Ten failed logons (Event 4625) were detected by a Splunk correlation rule within three minutes. Pivoting through SIEM telemetry revealed that the attacker created a backdoor account (`labuser`, Event 4720), logged in with it (Event 4624), escalated privileges by adding it to the local Administrators group (Event 4732), and established persistence via a scheduled task (`WindowsUpdateCheck`, Event 4698) executing as SYSTEM.
+**Analyst:** Gourav Kumar · **Programme:** GraySentinel DSOU — Blue Team Training
+**Date:** 16 December 2026 · **Environment:** WORKSTATION-01 (192.168.56.102)
 
-Containment was achieved by disabling the compromised account, removing it from the Administrators group, and deleting the scheduled task. Eradication was verified through SIEM queries confirming zero subsequent events for the created account, the persistence task, and an associated backdoor service.
+> ⚠️ **Synthetic Lab Data** — No production or client data. No real systems targeted.
 
-**MITRE ATT&CK techniques identified:** T1087.001 (Account Discovery), T1110.001 (Password Guessing), T1136.001 (Create Local Account), T1098 (Account Manipulation), T1053.005 (Scheduled Task).
-
----
-
-## Incident Metadata
-
-| Field | Value |
-| :--- | :--- |
-| **Alert Source** | SIEM (Splunk) — Correlation rule |
-| **Initial Severity** | Medium |
-| **Final Severity** | High (lateral movement + persistence confirmed) |
-| **Affected Asset** | WORKSTATION-01 (192.168.56.102) |
-| **Source IP** | 127.0.0.1 |
-| **Compromised Accounts** | FakeUser (target), labuser (attacker-created) |
-| **Verdict** | True Positive — Malicious |
-| **ATT&CK Tactic Coverage** | Discovery → Credential Access → Persistence → Privilege Escalation |
+</div>
 
 ---
 
-## Attack Chain (Chronological Timeline)
+## 🎯 Mission Brief
 
-| Time | Event ID | Description | ATT&CK Technique |
-| :--- | :--- | :--- | :--- |
-| 09:05:12 | 4688 | `net user` — local account enumeration | T1087.001 — Account Discovery |
-| 09:05:16 | 4688 | `net localgroup` — group reconnaissance | T1087.001 — Account Discovery |
-| 09:07:00 | 4625 ×10 | FakeUser — 10 failed logons in <3 minutes | T1110.001 — Password Guessing |
-| 09:12:30 | 4720 | `labuser` account created by Administrator | T1136.001 — Create Local Account |
-| 09:12:55 | 4624 (Type 3) | `labuser` network logon from 127.0.0.1 | T1078 — Valid Accounts |
-| 09:14:02 | 4624 (Type 2) | `labuser` interactive logon from 192.168.56.101 | T1078 — Valid Accounts |
-| 09:15:22 | 4732 | `labuser` added to local Administrators group | T1098 — Account Manipulation |
-| 09:18:04 | 4688 | `powershell -EncodedCommand` execution | T1059.001 — PowerShell |
-| 09:18:45 | 4698 | Scheduled task `WindowsUpdateCheck` created (SYSTEM, hourly) | T1053.005 — Scheduled Task |
+<table>
+<tr>
+<td width="50%">
 
-**Attack narrative:** Reconnaissance → Brute Force → Foothold → Privilege Escalation → Persistence. The attacker used a common credential attack vector, created a backdoor account, escalated privileges, and established persistence in under 14 minutes from initial reconnaissance.
+**🔴 Verdict**
+`TRUE POSITIVE — MALICIOUS`
+
+**📊 Final Severity**
+`HIGH`
+
+**⏱️ Time to Compromise**
+`< 14 minutes`
+
+</td>
+<td width="50%">
+
+**🖥️ Affected Asset**
+`WORKSTATION-01`
+`192.168.56.102`
+
+**👤 Compromised Accounts**
+`FakeUser` → `labuser`
+
+**🌐 Source IP**
+`127.0.0.1`
+
+</td>
+</tr>
+</table>
 
 ---
 
-## Detection & Investigation
+## 📋 Executive Summary
 
-### Query 1 — Failed Logon Storm
+> A brute-force authentication attempt against `FakeUser` on **WORKSTATION-01** escalated into a full local compromise within 14 minutes. Ten failed logons (**Event 4625**) triggered a Splunk correlation rule. Pivoting through SIEM telemetry revealed the attacker created a backdoor account (**`labuser`**, Event 4720), authenticated with it (**Event 4624**), escalated privileges to local Administrators (**Event 4732**), and established persistence via a SYSTEM-level scheduled task (**`WindowsUpdateCheck`**, Event 4698).
+>
+> **Containment:** account disabled → admin rights removed → scheduled task deleted.
+> **Eradication:** verified via SIEM — zero subsequent 4720 / 4698 / 7045 events.
+
+---
+
+## 🧬 Attack Chain — Kill Chain Visualization
+
+```
+┌─────────────┐   ┌─────────────┐   ┌─────────────┐   ┌─────────────┐   ┌─────────────┐
+│  RECON      │──▶│  BRUTE      │──▶│  FOOTHOLD   │──▶│  PRIV ESC   │──▶│  PERSIST    │
+│  09:05:12   │   │  FORCE      │   │  09:12:30   │   │  09:15:22   │   │  09:18:45   │
+│  T1087.001  │   │  09:07:00   │   │  T1136.001  │   │  T1098      │   │  T1053.005  │
+│             │   │  T1110.001  │   │             │   │             │   │             │
+└─────────────┘   └─────────────┘   └─────────────┘   └─────────────┘   └─────────────┘
+     net user       4625 ×10          4720 labuser      4732 admin        4698 task
+     net localgroup                   4624 login        4688 powershell   WindowsUpdateCheck
+```
+
+---
+
+## 🕒 Incident Timeline
+
+| ⏰ Time | 🔢 Event ID | 📝 Description | 🎯 ATT&CK |
+| :--- | :---: | :--- | :--- |
+| `09:05:12` | `4688` | `net user` — local account enumeration | `T1087.001` Account Discovery |
+| `09:05:16` | `4688` | `net localgroup` — group reconnaissance | `T1087.001` Account Discovery |
+| `09:07:00` | `4625 ×10` | FakeUser — 10 failed logons in <3 minutes | `T1110.001` Password Guessing |
+| `09:12:30` | `4720` | `labuser` account created by Administrator | `T1136.001` Create Local Account |
+| `09:12:55` | `4624` Type 3 | `labuser` network logon from 127.0.0.1 | `T1078` Valid Accounts |
+| `09:14:02` | `4624` Type 2 | `labuser` interactive logon from 192.168.56.101 | `T1078` Valid Accounts |
+| `09:15:22` | `4732` | `labuser` added to local Administrators | `T1098` Account Manipulation |
+| `09:18:04` | `4688` | `powershell -EncodedCommand` execution | `T1059.001` PowerShell |
+| `09:18:45` | `4698` | Scheduled task `WindowsUpdateCheck` (SYSTEM, hourly) | `T1053.005` Scheduled Task |
+
+---
+
+## 🔍 Detection & Investigation
+
+### 🔎 Query 1 — Failed Logon Storm
 
 ```spl
 index=* EventCode=4625
 | stats count by Account_Name, Source_Network_Address, Logon_Type
 ```
 
-**Result:**
+| Account_Name | Source IP | Logon Type | Count |
+| :--- | :--- | :---: | :---: |
+| 🔴 **FakeUser** | 127.0.0.1 | 3 | **10** |
+| ⚪ Administrator | 127.0.0.1 | 3 | 1 |
 
-| Account_Name | Source_Network_Address | Logon_Type | count |
-| :--- | :--- | :--- | :--- |
-| FakeUser | 127.0.0.1 | 3 | 10 |
-| Administrator | 127.0.0.1 | 3 | 1 |
+> **💡 Finding:** 10 failed logons from a single source in ~3 minutes — a burst of automated login attempts. Single source rules out distributed brute force.
 
-**Finding:** FakeUser received 10 failed logons from 127.0.0.1 within ~3 minutes — a burst of automated login attempts. The activity was isolated to a single source, ruling out distributed brute force.
+---
 
-### Query 2 — Account Creation (Foothold Detection)
+### 🔎 Query 2 — Account Creation (Foothold)
 
 ```spl
 index=* EventCode=4720
 | table _time, Account_Name, TargetUserName, Action
 ```
 
-**Result:**
-
-| _time | Account_Name | TargetUserName | Action |
+| Time | Account | Target | Action |
 | :--- | :--- | :--- | :--- |
-| 09:12:30 | Administrator | labuser | account created |
+| `09:12:30` | Administrator | 🔴 **labuser** | account created |
 
-**Finding:** `labuser` was created 5 minutes after the failed logon storm. This is the foothold — the attacker had successfully created a working account.
+> **💡 Finding:** `labuser` created **5 minutes after** the failed logon storm. Timeline proximity turns a routine account creation into a high-confidence indicator.
 
-### Query 3 — Successful Logon (Attacker Presence Confirmed)
+---
+
+### 🔎 Query 3 — Successful Logon (Attacker Presence)
 
 ```spl
 index=* EventCode=4624
@@ -92,16 +133,16 @@ index=* EventCode=4624
 | table _time, Account_Name, Logon_Type, Source_Network_Address
 ```
 
-**Result:**
+| Time | Account | Logon Type | Source IP |
+| :--- | :--- | :---: | :--- |
+| `09:12:55` | labuser | 3 (Network) | 127.0.0.1 |
+| `09:14:02` | labuser | 2 (Interactive) | 192.168.56.101 |
 
-| _time | Account_Name | Logon_Type | Source_Network_Address |
-| :--- | :--- | :--- | :--- |
-| 09:12:55 | labuser | 3 (Network) | 127.0.0.1 |
-| 09:14:02 | labuser | 2 (Interactive) | 192.168.56.101 |
+> **💡 Finding:** Two logons in 2 minutes — network first, then interactive from a different IP. The attacker is inside and moving.
 
-**Finding:** `labuser` logged in twice within 2 minutes. First via a network logon, then interactively from a different IP. The two different logon types from different sources indicate the attacker is actively inside.
+---
 
-### Query 4 — Privilege Escalation and Persistence
+### 🔎 Query 4 — Privilege Escalation & Persistence
 
 ```spl
 index=* (EventCode=4732 OR EventCode=4698 OR EventCode=4688)
@@ -109,38 +150,48 @@ index=* (EventCode=4732 OR EventCode=4698 OR EventCode=4688)
 | table _time, EventCode, Account_Name, CommandLine, TargetUserName
 ```
 
-**Finding:** `labuser` was added to the local Administrators group at 09:15:22 (4732). A PowerShell encoded command executed at 09:18:04 (4688), followed by a scheduled task `WindowsUpdateCheck` created at 09:18:45 (4698) running as SYSTEM.
+> **💡 Finding:** `labuser` → Administrators (4732) → encoded PowerShell (4688) → SYSTEM scheduled task `WindowsUpdateCheck` (4698). Standard priv-esc → persistence sequence.
 
 ---
 
-## Containment & Eradication
+## 🛡️ Containment & Eradication
 
-### Containment Actions Performed
+<table>
+<tr>
+<th>✅ Containment Action</th>
+<th>🔧 Command</th>
+<th>📊 Result</th>
+</tr>
+<tr>
+<td>Disable compromised account</td>
+<td><code>net user labuser /active:no</code></td>
+<td>✅ Login prevented</td>
+</tr>
+<tr>
+<td>Remove from Administrators</td>
+<td><code>net localgroup administrators labuser /delete</code></td>
+<td>✅ Admin rights removed</td>
+</tr>
+<tr>
+<td>Delete persistence task</td>
+<td><code>schtasks /delete /tn "WindowsUpdateCheck" /f</code></td>
+<td>✅ Task deleted</td>
+</tr>
+</table>
 
-| Action | Command / Method | Result |
-| :--- | :--- | :--- |
-| Disable compromised account | `net user labuser /active:no` | Account disabled — login prevented |
-| Remove from Administrators | `net localgroup administrators labuser /delete` | Admin rights removed |
-| Delete persistence task | `schtasks /delete /tn "WindowsUpdateCheck" /f` | Scheduled task deleted |
-
-### Eradication Verification (SIEM Queries)
+### ✅ Eradication Verification
 
 ```spl
-index=* EventCode=4720 | stats count
-# Result: 0 events — no new accounts created post-containment
-
-index=* EventCode=4698 | stats count
-# Result: 0 events — no new scheduled tasks post-containment
-
-index=* EventCode=7045 | stats count
-# Result: 0 events — no new services installed post-containment
+index=* EventCode=4720 | stats count     # Result: 0 events — no new accounts
+index=* EventCode=4698 | stats count     # Result: 0 events — no new tasks
+index=* EventCode=7045 | stats count     # Result: 0 events — no new services
 ```
 
-Eradication confirmed: zero subsequent events for the attacker-created account, the persistence task, and a referenced backdoor service (`FakeBackdoor`).
+> 🟢 **Eradication confirmed** — zero subsequent events for the attacker-created account, persistence task, and a referenced backdoor service (`FakeBackdoor`).
 
 ---
 
-## Detection Engineering — Sigma Rule
+## 🧠 Detection Engineering — Sigma Rule
 
 ```yaml
 title: Brute Force to Account Creation and Persistence Chain
@@ -179,20 +230,53 @@ falsepositives:
 level: high
 ```
 
----
-
-## Key Takeaways
-
-1. **Timeline proximity is the multiplier.** A single account creation (4720) is routine. An account creation 5 minutes after a failed-logon storm is a high-confidence indicator.
-
-2. **Logon Type matters.** Type 3 (Network) followed by Type 2 (Interactive) from different source IPs tells a story of an attacker moving from network to local control.
-
-3. **Persistence follows privilege escalation.** The 4698 event should be treated as a high-priority alert when it follows 4720 and 4732 in short order.
-
-4. **Containment without eradication is incomplete.** SIEM queries confirming zero subsequent 4720/4698/7045 events are the proof.
-
-5. **Detection engineering is a cycle.** The Sigma rule I wrote correlates these events in a 15-minute window, turning four separate alerts into one high-severity signal.
+**📁 Full rule file:** [`detections/sigma-bruteforce-chain.yml`](./detections/sigma-bruteforce-chain.yml)
 
 ---
 
-*Completed in the GraySentinel DSOU lab environment. All artifacts are synthetic; no real systems were targeted. Queries and Sigma rules are original work.*
+## 🏆 Key Takeaways
+
+<table>
+<tr>
+<td width="33%">
+
+**🎯 Correlation Over Isolation**
+
+A 4720 event alone is routine. A 4720 five minutes after a 4625 storm is a high-confidence indicator. **Timeline proximity is the multiplier.**
+
+</td>
+<td width="33%">
+
+**🔢 Logon Type Matters**
+
+Type 3 (Network) followed by Type 2 (Interactive) from different IPs tells a story of attacker movement. **Context lives in field values.**
+
+</td>
+<td width="33%">
+
+**🔄 Detection Is a Cycle**
+
+The Sigma rule I wrote correlates the entire chain into one high-severity alert. **Four noisy alerts → one signal.**
+
+</td>
+</tr>
+</table>
+
+---
+
+<div align="center">
+
+### 📊 Lab Metrics
+
+| 🎯 Techniques Mapped | 🔍 Queries Written | 🛡️ Containment Actions | ✅ Eradication Verified |
+| :---: | :---: | :---: | :---: |
+| **5** | **5** | **3** | **3 / 3** |
+
+---
+
+*Completed in the GraySentinel DSOU lab environment. All artifacts are synthetic; no real systems were targeted.*
+*Queries and Sigma rules are original work.*
+
+**🔗 [Queries](./queries/splunk-queries.md) · [Sigma Rule](./detections/sigma-bruteforce-chain.yml) · [Back to Portfolio](../../../README.md)**
+
+</div>
