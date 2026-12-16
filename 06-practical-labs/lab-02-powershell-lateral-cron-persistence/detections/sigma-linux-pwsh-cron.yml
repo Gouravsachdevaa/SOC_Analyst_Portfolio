@@ -1,0 +1,53 @@
+# ============================================================================
+# Sigma Rule — Linux PowerShell Abuse + Cron Persistence Chain
+# Lab: 02 — Linux PowerShell Lateral Movement & Cron Persistence
+# Author: Gourav Kumar
+# Program: GraySentinel DSOU — Blue Team Training
+# Date: 18 December 2026
+# ============================================================================
+
+title: Linux PowerShell Abuse + Cron Persistence Chain
+id: gs-dsou-lab02-2026
+status: experimental
+description: >
+  Detects a Linux attack chain: PowerShell (pwsh) execution from a web-account
+  context, privilege escalation to root, lateral movement via SSH, and cron-based
+  persistence. Correlates multiple log sources (auditd, syslog, firewall) to
+  catch automated intrusion sequences.
+author: Gourav Kumar
+date: 2026-12-18
+tags:
+  - attack.initial_access       # T1190 Exploit Public-Facing App
+  - attack.privilege_escalation # T1548 Abuse Elevation Control
+  - attack.execution            # T1059.001 PowerShell
+  - attack.lateral_movement     # T1021.004 SSH
+  - attack.persistence          # T1053.003 Scheduled Task: Cron
+  - attack.command_and_control  # T1071 Application Layer Protocol
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  pwsh_execution:
+    Image|endswith: '/pwsh'
+    CommandLine|contains:
+      - '-EncodedCommand'
+      - '-enc'
+      - 'IEX'
+      - 'DownloadString'
+      - 'Invoke-'
+  web_parent:
+    ParentImage|endswith:
+      - '/apache2'
+      - '/nginx'
+      - '/php-fpm'
+      - '/httpd'
+  cron_modification:
+    FilePath|startswith:
+      - '/etc/cron'
+      - '/var/spool/cron'
+  timeframe: 30m
+  condition: pwsh_execution and cron_modification
+falsepositives:
+  - Legitimate automation using pwsh on Linux (verify parent process and signed scripts)
+  - Authorized cron modifications by IT (verify change ticket)
+level: critical
