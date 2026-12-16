@@ -16,11 +16,13 @@ Develop defensive security practitioners who can demonstrate practical skills th
 - SOC operations
 - Security automation
 
-## Start here
-1. Read `00-program-overview/student-guidelines.md`.
-2. Review the roadmap and evaluation framework.
-3. Complete labs in `06-practical-labs/`.
-4. Use the student portfolio template in `../graysentinel-blue-team-student-template/` (if downloaded separately).
+## Best Work (Start Here)
+
+| # | Lab | Skills Demonstrated | Evidence |
+|---|---|---|---|
+| 01 | Brute Force → Lateral Movement | Splunk, 4625/4624 correlation, containment, Sigma rule | [Write-up](./06-practical-labs/lab-01-bruteforce-to-lateral-movement/) |
+| 02 | Phishing Investigation | Header analysis, SPF/DKIM/DMARC, sandbox detonation | [Write-up](./06-practical-labs/lab-03-phishing-analysis/) |
+| 03 | Malware Triage | Hash analysis, sandbox, IOC extraction | [Write-up](./06-practical-labs/lab-04-malware-triage/) |
 
 ## Evaluation philosophy
 Submissions are evaluated on technical accuracy, evidence quality, methodology, detection effectiveness, documentation, and remediation.
