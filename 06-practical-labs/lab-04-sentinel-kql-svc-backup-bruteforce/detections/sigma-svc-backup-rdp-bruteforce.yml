@@ -1,0 +1,48 @@
+# ============================================================================
+# Sigma Rule — Service Account RDP Brute Force Success + Encoded PowerShell
+# Lab: 04 — Sentinel KQL Correlation: Service Account RDP Brute Force
+# Author: Gourav Kumar
+# Program: GraySentinel DSOU — Blue Team Training
+# Date: 22 December 2026
+# ============================================================================
+
+title: Service Account RDP Brute Force Success + Encoded PowerShell
+id: gs-dsou-lab04-2026
+status: experimental
+description: >
+  Detects a Windows brute-force-to-compromise chain: repeated failed logons
+  against a service account, followed by a successful RDP logon (LogonType 10),
+  followed by encoded PowerShell execution and domain enumeration. Correlates
+  Windows Security events in a 10-minute window.
+author: Gourav Kumar
+date: 2026-12-22
+tags:
+  - attack.credential_access   # T1110.001 Password Guessing
+  - attack.initial_access      # T1078 Valid Accounts
+  - attack.execution           # T1059.001 PowerShell
+  - attack.discovery           # T1087.002 Domain Account Discovery
+logsource:
+  product: windows
+  service: security
+detection:
+  failed_logon:
+    EventID: 4625
+    TargetUserName|startswith: 'svc_'
+    LogonType: 10
+  successful_logon:
+    EventID: 4624
+    TargetUserName|startswith: 'svc_'
+    LogonType: 10
+  encoded_powershell:
+    EventID: 4688
+    CommandLine|contains: '-EncodedCommand'
+  domain_enum:
+    EventID: 4688
+    CommandLine|contains: 'net.exe user /domain'
+  timeframe: 10m
+  condition: failed_logon | count() > 3 and successful_logon and encoded_powershell and domain_enum
+falsepositives:
+  - Legitimate service account authentication via RDP (should not exist — audit)
+  - Authorized RDP use by a service account (verify change ticket)
+  - Legitimate automation using encoded PowerShell (verify parent process and scripts)
+level: critical
