@@ -1,0 +1,48 @@
+# ============================================================================
+# Sigma Rule — Service Account Interactive Login → /etc/shadow → curl Exfil
+# Lab: 03 — Service Account Compromise, Credential Access & Exfiltration
+# Author: Gourav Kumar
+# Program: GraySentinel DSOU — Blue Team Training
+# Date: 20 December 2026
+# ============================================================================
+
+title: Service Account Interactive Login → /etc/shadow Access → curl Exfil Chain
+id: gs-dsou-lab03-2026
+status: experimental
+description: >
+  Detects a Linux service-account compromise chain: successful interactive
+  login with a service account (should never happen), followed by /etc/shadow
+  credential access, followed by curl-based outbound exfiltration. Correlates
+  auth.log, auditd, and process-creation telemetry across a 30-minute window.
+author: Gourav Kumar
+date: 2026-12-20
+tags:
+  - attack.credential_access
+  - attack.initial_access
+  - attack.exfiltration
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  svc_login:
+    type: 'sshd'
+    msg|contains: 'Accepted'
+    account|startswith: 'svc-'
+  shadow_read:
+    FilePath|contains: '/etc/shadow'
+    event_type: 'READ'
+  curl_exfil:
+    Image|endswith: '/curl'
+    CommandLine|contains:
+      - '-d '
+      - '--data'
+      - '--upload-file'
+      - '-T '
+      - '--form'
+  timeframe: 30m
+  condition: svc_login and shadow_read and curl_exfil
+falsepositives:
+  - Legitimate service account authentication via SSH keys
+  - Authorised backup scripts reading /etc/shadow (verify change ticket)
+  - Legitimate curl usage by automation (verify destination and change ticket)
+level: critical
