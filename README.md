@@ -4,12 +4,12 @@
 
 ### Detection Engineering · Threat Hunting · Incident Response
 
-[![Labs](https://img.shields.io/badge/Labs-2%20Complete-2EA043?style=for-the-badge&logoColor=white)]()
+[![Labs](https://img.shields.io/badge/Labs-3%20Complete-2EA043?style=for-the-badge&logoColor=white)]()
 [![MITRE ATT&CK](https://img.shields.io/badge/MITRE%20ATT%26CK-Mapped-FF6600?style=for-the-badge&logoColor=white)](https://attack.mitre.org/)
-[![Sigma](https://img.shields.io/badge/Sigma%20Rules-2%20Written-4B0082?style=for-the-badge&logoColor=white)](https://github.com/SigmaHQ/sigma)
+[![Sigma](https://img.shields.io/badge/Sigma%20Rules-3%20Written-4B0082?style=for-the-badge&logoColor=white)](https://github.com/SigmaHQ/sigma)
 [![SOC](https://img.shields.io/badge/SOC-L2-1F6FEB?style=for-the-badge&logoColor=white)]()
 
-**Gourav Kumar** · SOC Analyst · 4.5+ Years · Gurugram, India
+**Gourav Kumar** · SOC Analyst · 5+ Years · Gurugram, India
 
 📧 [gouravsachdeva25157@gmail.com](mailto:gouravsachdeva25157@gmail.com) · 💼 [LinkedIn](https://linkedin.com/in/gourav-kumar-40a8101bb)
 
@@ -31,6 +31,7 @@ A hands-on **blue team training portfolio** documenting detection engineering, t
 | :---: | :--- | :--- | :--- | :---: |
 | **01** | **Brute Force → Lateral Movement** | 10 failed logons → account creation → privilege escalation → scheduled task persistence | Splunk detection, 4625/4624 correlation, containment, eradication verification, Sigma rule | [📄 Report](./06-practical-labs/lab-01-bruteforce-to-lateral-movement/) |
 | **02** | **Linux PowerShell & Cron Persistence** | www-data → root → pwsh abuse → SSH lateral movement → cron persistence → C2 | Linux auditd, syslog analysis, containment decision, distractor rejection, Sigma rule | [📄 Report](./06-practical-labs/lab-02-powershell-lateral-cron-persistence/) |
+| **03** | **Service Account Compromise & Exfil** | SSH brute force → svc-backup valid account → /etc/shadow read → curl exfil | Service-account abuse detection, credential access analysis, exfil correlation, Sigma rule | [📄 Report](./06-practical-labs/lab-03-service-account-compromise-exfil/) |
 
 ---
 
@@ -69,8 +70,8 @@ A hands-on **blue team training portfolio** documenting detection engineering, t
 </tr>
 <tr>
 <td>06 · Practical Labs</td>
-<td>🔄 2 / 6 Complete</td>
-<td>Lab 01, Lab 02</td>
+<td>🔄 3 / 6 Complete</td>
+<td>Lab 01, Lab 02, Lab 03</td>
 </tr>
 <tr>
 <td>07 · Capstone</td>
@@ -87,6 +88,7 @@ A hands-on **blue team training portfolio** documenting detection engineering, t
 | :--- | :--- | :---: |
 | **Brute Force → Account Creation → Persistence Chain** | T1087.001 · T1110.001 · T1136.001 · T1098 · T1053.005 | [📄 sigma-bruteforce-chain.yml](./06-practical-labs/lab-01-bruteforce-to-lateral-movement/detections/sigma-bruteforce-chain.yml) |
 | **Linux PowerShell Abuse + Cron Persistence** | T1190 · T1548 · T1059.001 · T1021.004 · T1053.003 · T1071 | [📄 sigma-linux-pwsh-cron.yml](./06-practical-labs/lab-02-powershell-lateral-cron-persistence/detections/sigma-linux-pwsh-cron.yml) |
+| **Service Account → /etc/shadow → curl Exfil Chain** | T1110.001 · T1078 · T1003.008 · T1041 | [📄 sigma-svc-account-shadow-exfil.yml](./06-practical-labs/lab-03-service-account-compromise-exfil/detections/sigma-svc-account-shadow-exfil.yml) |
 
 ---
 
@@ -111,6 +113,7 @@ A hands-on **blue team training portfolio** documenting detection engineering, t
 - [`06-practical-labs/`](./06-practical-labs/) — Completed lab investigations
   - `lab-01-bruteforce-to-lateral-movement/`
   - `lab-02-powershell-lateral-cron-persistence/`
+  - `lab-03-service-account-compromise-exfil/`
 - [`07-capstone-projects/`](./07-capstone-projects/) — Final projects
 - [`08-assessment/`](./08-assessment/) — Rubrics, challenges
 - [`resources/`](./resources/) — Cheat sheets, glossary, references
