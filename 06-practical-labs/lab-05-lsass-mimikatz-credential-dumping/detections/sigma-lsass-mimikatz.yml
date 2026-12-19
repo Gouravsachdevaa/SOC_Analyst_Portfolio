@@ -1,0 +1,54 @@
+# ============================================================================
+# Sigma Rule — LSASS Memory Dump via Mimikatz (RDP + CMD Chain)
+# Lab: 05 — LSASS Memory Dump: Mimikatz Credential Access
+# Author: Gourav Kumar
+# Program: GraySentinel DSOU — Blue Team Training
+# Date: 24 December 2026
+# ============================================================================
+
+title: LSASS Memory Dump via Mimikatz (RDP + CMD Chain)
+id: gs-dsou-lab05-2026
+status: experimental
+description: >
+  Detects credential dumping via LSASS memory access. Correlates
+  process creation (mimikatz.exe or suspicious lsass access) with
+  Sysmon Event 10 (process access to lsass.exe) and Sysmon Event 11
+  (dump file creation on disk). Fires on the LSASS access even if the
+  attacker renames the tool.
+author: Gourav Kumar
+date: 2026-12-24
+tags:
+  - attack.credential_access   # T1003.001 LSASS Memory
+  - attack.execution            # T1059.003 Windows Command Shell
+  - attack.lateral_movement     # T1021 Remote Services (attempted)
+logsource:
+  product: windows
+detection:
+  lsass_access:
+    EventID: 10   # Sysmon Event 10 — process access
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess|contains:
+      - '0x1010'
+      - '0x1410'
+      - '0x1fffff'
+  mimikatz_exec:
+    EventID: 1    # Sysmon Event 1 — process creation
+    Image|contains:
+      - 'mimikatz'
+      - 'procdump'
+      - 'taskmgr'
+      - 'comsvcs'
+    CommandLine|contains:
+      - 'sekurlsa'
+      - 'lsadump'
+      - 'privilege::debug'
+      - 'MiniDump'
+  dump_file:
+    EventID: 11   # Sysmon Event 11 — file create
+    TargetFilename|contains: 'lsass.dmp'
+  timeframe: 5m
+  condition: lsass_access or (mimikatz_exec and dump_file)
+falsepositives:
+  - Legitimate security tools accessing LSASS (EDR, antivirus, backup)
+  - Authorized forensic dumps (verify change ticket)
+level: critical
