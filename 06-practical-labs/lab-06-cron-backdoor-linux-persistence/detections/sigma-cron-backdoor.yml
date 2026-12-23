@@ -1,0 +1,48 @@
+# ============================================================================
+# Sigma Rule — Cron Persistence Chain (TTY file write + automated C2 beacon)
+# Lab: 06 — The Cron Backdoor: Linux Persistence via auditd
+# Author: Gourav Kumar
+# Program: GraySentinel DSOU — Blue Team Training
+# Date: 26 December 2026
+# ============================================================================
+
+title: Cron Persistence Chain — TTY File Write + Automated C2 Beacon
+id: gs-dsou-lab06-2026
+status: experimental
+description: >
+  Detects a Linux cron persistence chain: a cron file created from an
+  interactive TTY (attacker typing) followed by the cron daemon spawning
+  a script from /tmp (no TTY). Correlates the human input with the
+  automated execution to distinguish an attacker-planted cron from a
+  legitimate scheduled job.
+author: Gourav Kumar
+date: 2026-12-26
+tags:
+  - attack.initial_access    # T1078 Valid Accounts
+  - attack.execution         # T1059.004 Unix Shell
+  - attack.persistence       # T1053.003 Cron
+  - attack.command_and_control # T1071.001 App Layer: Web
+logsource:
+  product: linux
+  service: auditd
+detection:
+  cron_write_interactive:
+    key: 'cron_modify'
+    nametype: 'CREATE'
+    tty: 'pts*'
+  cron_spawn_tmp:
+    key: 'exec_tmp'
+    parent: 'cron'
+  tmp_script:
+    proctitle|contains: '/tmp/'
+  c2_curl:
+    proctitle|contains:
+      - 'curl'
+      - 'http://'
+  timeframe: 10m
+  condition: cron_write_interactive and cron_spawn_tmp and c2_curl
+falsepositives:
+  - Legitimate cron edits from an interactive session (verify change ticket)
+  - Authorised use of cron for /tmp scripts (should not exist — audit)
+  - Legitimate curl by service accounts (verify destination and purpose)
+level: critical
